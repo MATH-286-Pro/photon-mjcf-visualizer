@@ -49,7 +49,9 @@ function updateLanguage(next){
     if(!$('notice').hidden)showNotice(notice)
     if(model){
         updateSummary()
+        updateTree()
         updateDepth()
+        updateLoops()
         makeSliders()
         invalidate()
     }
@@ -206,6 +208,38 @@ function drawOverlay(){
         line(a,[a[0]+v.x*26,a[1]-v.y*26],c)
         text(k,a[0]+v.x*36-3,a[1]-v.y*36+4,c)
     }
+    if(checked('showLoops')) for(const [i,pair] of anchors.entries()){
+        const link=model.loops[i]
+        if(!link.active && activeLoop!==i)continue
+        if(!link.bodies.every(n=>bodies[n].visible))continue
+        const a=screen(vec(...pair.a)),b=screen(vec(...pair.b))
+        if(Math.abs(a[2])>1 || Math.abs(b[2])>1)continue
+        const focus=activeLoop===i
+        const color=link.button.classList.contains('gap')?'#ff9474':'#5ef3cf'
+        ctx.save()
+        if(activeLoop>=0 && !focus)ctx.globalAlpha=.38
+        if(focus){
+            ctx.setLineDash([4,4])
+            link.bodies.forEach((n,j)=>{
+                if(n)line(screen(bodies[n].position),j?b:a,j?'#95baff':'#ffcb77')
+            })
+            ctx.setLineDash([])
+        }
+        line(a,b,color)
+        for(const [x,y] of [a,b]){
+            ctx.beginPath()
+            ctx.arc(x,y,focus?9:7,0,2*Math.PI)
+            ctx.strokeStyle='#102235';ctx.lineWidth=5;ctx.stroke()
+            ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke()
+            dot(x,y,2.5,color)
+        }
+        if(focus){
+            const label=link.name.slice(0,Math.max(1,Math.floor((width-20)/8)))
+            const x=T.MathUtils.clamp(a[0]+12,8,width-label.length*7.4-9)
+            text(label,x,a[1]>40?a[1]-26:a[1]+32,color)
+        }
+        ctx.restore()
+    }
     if(checked('labels')) for (const [i,b] of bodies.entries()){
         if(!i || !b.visible)continue
         const [x,y]=screen(b.position)
@@ -270,7 +304,6 @@ function place(o,p,q){
 }
 function updateSummary(){
     const warnings=[]
-    if(model.loops)warnings.push(t('loops',model.loops))
     const missing=new Set(parts.filter(p=>p.unsupported).map(p=>p.info.kind))
     if(missing.size)warnings.push(t('missing',[...missing].join(', ')))
     $('warning').hidden=!warnings.length
@@ -315,6 +348,7 @@ function build(m){
     meshes=[]
     updateSummary()
     makeTree()
+    makeLoops()
     makeSliders()
     setPose(m)
     refresh()
@@ -337,10 +371,11 @@ function build(m){
 function refresh(){
     if(!model)return
     grid && (grid.visible=checked('grid'))
+    const linkedBodies=model.loops[activeLoop]?.bodies || []
     bodies.forEach((b,i)=>{
         b.axes.visible=checked('axes') || i===selected
         if(b.inertia)b.inertia.visible=checked('inertia')
-        rows[i].classList.toggle('chosen',i===selected)
+        rows[i].row.classList.toggle('chosen',i===selected || linkedBodies.includes(i))
     })
     for(const p of parts){
         const g=p.info, collider=checked('collision')&&g.collision, art=on('visual')&&p.art
@@ -353,7 +388,7 @@ function refresh(){
             mat.needsUpdate=true
         }
         mat.color.copy(collider?p.tint:p.paint)
-        mat.emissive.set(g.body===selected?0x12483e:0)
+        mat.emissive.set(g.body===selected || linkedBodies.includes(g.body)?0x12483e:0)
         mat.opacity=collider?(on('visual')?.48:.87):(checked('collision')?.23:g.rgba[3])
         mat.transparent=mat.opacity<1
         mat.depthWrite=!mat.transparent || !on('visual')
@@ -362,47 +397,181 @@ function refresh(){
     invalidate()
 }
 function select(i,detail=''){
+    if(activeLoop>=0){activeLoop=-1;updateLoops()}
     selected=i
     $('selection').hidden=i<0
     if(i>=0){
         const b=model.bodies[i]
+        revealBody(i)
         $('selection').textContent=b.name+'  ·  '+(b.mass*1000).toFixed(2)+' g'+(detail?'\n'+detail:'')
     }
     refresh()
 }
+// Keep the mounting hierarchy separate from the scene graph. MuJoCo supplies
+// world poses, and folding a branch must not change its geometry or visibility.
+let folded=new Set(), searchFolded=new Set()
+const folds=()=>$('filter').value.trim()?searchFolded:folded
+function updateTree(){
+    if(!model || !rows.length)return
+    const query=$('filter').value.trim().toLowerCase()
+    const closed=folds()
+    let expandable=0, collapsed=0, matches=0
+    // MuJoCo numbers parents before their children. Visit leaves first so that
+    // a matching descendant keeps the entire path to its root visible.
+    for(let i=rows.length-1;i>=0;i--){
+        const {item,row,name,group,children,toggle}=rows[i]
+        if(!item.parentNode)continue
+        const match=name.toLowerCase().includes(query)
+        const branch=children.some(n=>!rows[n].item.hidden)
+        item.hidden=!match && !branch
+        row.classList.toggle('match',!!query && match)
+        if(match)matches++
+        if(!toggle)continue
+        toggle.hidden=!branch
+        group.hidden=!branch || closed.has(i)
+        if(branch){
+            expandable++
+            if(group.hidden)collapsed++
+            toggle.setAttribute('aria-expanded',String(!group.hidden))
+            toggle.title=t(group.hidden?'expandBody':'collapseBody',name)
+            toggle.setAttribute('aria-label',toggle.title)
+        }
+    }
+    $('noBodies').hidden=!!matches || !query
+    $('expandTree').disabled=!collapsed
+    $('collapseTree').disabled=expandable===collapsed
+}
+function revealBody(i){
+    if(rows[i].item.hidden){
+        $('filter').value=''
+        updateTree()
+    }
+    let changed=false
+    for(let n=rows[i].parent;n>=0;n=rows[n].parent){
+        if(folds().delete(n))changed=true
+    }
+    if(changed)updateTree()
+    if(!panel.hidden && $('tree').closest('details').open)
+        rows[i].row.scrollIntoView({block:'nearest',inline:'nearest'})
+}
 function makeTree(){
     $('tree').replaceChildren()
-    $('nb').textContent=bodies.length-1
+    const showWorld=model.geoms.some(g=>g.body===0)
+    $('nb').textContent=bodies.length-(showWorld?0:1)
+    folded=new Set()
+    searchFolded=new Set()
     rows=model.bodies.map((b,i)=>{
-        const row=el('div',null,'row')
-        const check=el('input')
+        const item=el('li'), row=el('div',null,'row'), group=el('ul')
+        const check=el('input'), tag=el('button',b.name,'bodyName')
         check.type='checkbox'
         check.checked=true
+        check.setAttribute('aria-label',b.name)
         check.onchange=()=>{
-            const indices=new Set([i])
-            for(const [n,node] of model.bodies.entries()){
-                if(n===i || (checked('branch') && indices.has(node.parent))){
-                    indices.add(n)
-                    bodies[n].visible=check.checked
-                    rows[n].firstChild.checked=check.checked
-                }
+            const pending=[i]
+            while(pending.length){
+                const n=pending.pop()
+                bodies[n].visible=rows[n].check.checked=check.checked
+                if(checked('branch'))pending.push(...rows[n].children)
             }
             invalidate()
         }
-        let depth=0
-        for(let n=b.parent;n;n=model.bodies[n].parent)depth++
-        row.style.paddingLeft=Math.min(42,depth*10)+'px'
-        const tag=el('button',b.name)
         tag.title=b.name
         tag.onclick=()=>select(selected===i?-1:i)
         row.append(check,tag)
-        if(i || model.geoms.some(g=>!g.body))$('tree').append(row)
-        return row
+        item.append(row)
+        const parent=i && (b.parent || showWorld)?b.parent:-1
+        return {item,row,group,check,name:b.name,parent,children:[]}
     })
-    $('filter').oninput=()=>rows.forEach(r=>r.hidden=!r.textContent.toLowerCase().includes($('filter').value.toLowerCase()))
-    $('filter').oninput()
+    rows.forEach(({item,parent},i)=>{
+        if(!i && !showWorld)return
+        if(parent<0)$('tree').append(item)
+        else{
+            rows[parent].children.push(i)
+            rows[parent].group.append(item)
+        }
+    })
+    rows.forEach((node,i)=>{
+        if(!node.children.length)return
+        const button=el('button',null,'disclosure')
+        node.toggle=button
+        node.group.id='children-'+i
+        button.setAttribute('aria-controls',node.group.id)
+        button.onclick=()=>{
+            const closed=folds()
+            if(closed.has(i))closed.delete(i)
+            else closed.add(i)
+            updateTree()
+        }
+        node.row.prepend(button)
+        node.item.append(node.group)
+        if(reloadState?.folded.has(node.name))folded.add(i)
+    })
+    updateTree()
 }
-function move(){ post({type:'pose',values,linked:checked('link')}) }
+$('filter').oninput=()=>{searchFolded.clear();updateTree()}
+$('expandTree').onclick=()=>{folds().clear();updateTree()}
+$('collapseTree').onclick=()=>{
+    const closed=folds()
+    rows.forEach((node,i)=>{if(node.toggle && !node.item.hidden)closed.add(i)})
+    updateTree()
+}
+// Loop edges belong to the constraint graph, not the parent/child body tree.
+let activeLoop=-1, anchors=[], closure='', revision=0
+function chooseLoop(i){
+    activeLoop=activeLoop===i?-1:i
+    selected=-1
+    $('selection').hidden=true
+    if(activeLoop>=0){
+        if(model.loops[i].bodies.some(n=>rows[n].item.hidden))$('filter').value=''
+        for(const n of model.loops[i].bodies){
+            for(let p=rows[n].parent;p>=0;p=rows[p].parent)folds().delete(p)
+        }
+        updateTree()
+    }
+    updateLoops()
+    refresh()
+}
+function makeLoops(){
+    $('loopList').replaceChildren()
+    $('loopGroup').hidden=!model.loops.length
+    $('nl').textContent=model.loops.length
+    $('solve').disabled=!model.loops.some(l=>l.active)
+    model.loops.forEach((link,i)=>{
+        const pair=link.bodies.map(n=>model.bodies[n].name).join(' ↔ ')
+        const button=el('button',null,'loopCard')
+        button.append(el('span',link.kind+' · '+link.name),el('b',pair),el('output'))
+        button.onclick=()=>chooseLoop(i)
+        $('loopList').append(button)
+        link.button=button
+        for(const n of new Set(link.bodies)){
+            const edge=el('button','↔','loopEdge')
+            edge.title=link.name+' · '+pair
+            edge.setAttribute('aria-label',edge.title)
+            edge.onclick=()=>chooseLoop(i)
+            rows[n].row.append(edge)
+        }
+    })
+}
+function updateLoops(){
+    if(!model)return
+    model.loops.forEach((link,i)=>{
+        const data=anchors[i]
+        if(!data)return
+        const gap=(data.gap*1000).toFixed(4)+' mm'
+        const angle=data.angle==null?'':' · '+T.MathUtils.radToDeg(data.angle).toFixed(4)+'°'
+        const ok=data.gap<=1e-7 && (data.angle==null || data.angle<=2.1e-7)
+        link.button.classList.toggle('gap',link.active && !ok)
+        link.button.setAttribute('aria-pressed',String(activeLoop===i))
+        link.button.lastChild.textContent=(link.active?t(ok?'closed':'gap'):t('inactive'))+' · '+gap+angle
+    })
+    const warning=closure==='open' || closure==='blocked'
+    $('loopNotice').hidden=!warning
+    $('loopNotice').textContent=warning?t(closure):''
+}
+function move(driver=null){
+    post({type:'pose',values,linked:checked('link'),solve:checked('solve'),driver,revision:++revision})
+}
+
 function makeSliders(){
     $('jointList').replaceChildren()
     $('nj').textContent=model.joints.length
@@ -437,7 +606,7 @@ function makeSliders(){
             if(!Number.isFinite(q))return
             values[j.id]=T.MathUtils.clamp(q,...j.bounds)
             update(values[j.id])
-            move()
+            move(j.id)
         }
         values[j.id]??=j.start
         range.oninput=()=>apply(range.valueAsNumber/scale)
@@ -456,7 +625,13 @@ function updateDepth(){
 function setPose(data){
     for(const [i,pose] of data.poses.entries())place(bodies[i],pose,pose.slice(3))
     rig.updateMatrixWorld(true)
-    for(const j of joints)if(j.locked){
+    anchors=data.anchors
+    closure=data.closure
+    updateLoops()
+    // A queued drag can supersede the response in flight. Do not overwrite
+    // newer input with an old value while the worker is catching up.
+    const current=data.revision==null || data.revision===revision
+    for(const j of joints)if(current && (j.locked || model.loops.length)){
         values[j.id]=data.q[j.id]
         j.update(data.q[j.id])
     }
@@ -531,7 +706,9 @@ canvas.addEventListener('pointerup',e=>{
     }
 })
 $('menu').onclick=()=>{panel.hidden=!panel.hidden}
-$('all').onclick=()=>{bodies.forEach((b,i)=>{b.visible=true;rows[i].firstChild.checked=true});select(-1)}
+$('all').onclick=()=>{bodies.forEach((b,i)=>{b.visible=true;rows[i].check.checked=true});select(-1)}
+$('solve').onchange=()=>{if(model)move()}
+$('showLoops').onchange=invalidate
 $('reload').onclick=()=>post({type:'reload'})
 $('fit').onclick=()=>{if(model)fit()}
 $('reset').onclick=()=>{for(const j of joints){values[j.id]=j.start;j.update(j.start)};move()}
@@ -570,13 +747,17 @@ window.addEventListener('message',({data:m})=>{
             return
         }
         if(m.type==='loading'){
-            if(model)reloadState={eye:camera.position.toArray(),target:controls.target.toArray(),zoom:camera.zoom,
+            if(model)reloadState={folded:new Set([...folded].map(i=>rows[i].name)),eye:camera.position.toArray(),target:controls.target.toArray(),zoom:camera.zoom,
                 q:Object.fromEntries(joints.map(j=>[j.name,values[j.id]]))}
             id=m.id
             model=drag=start=null
             controls.enabled=true
-            points=[]; contacts=[]; parts=[]; bodies=[]; joints=[]; meshes=[]; values={}; selected=-1
+            points=[]; contacts=[]; parts=[]; bodies=[]; rows=[]; joints=[]; meshes=[]; values={}; selected=-1
             release(rig)
+            anchors=[]; closure=''; activeLoop=-1; revision=0
+            $('loopGroup').hidden=true
+            $('loopList').replaceChildren()
+            $('noBodies').hidden=true
             $('selection').hidden=true
             $('name').textContent=m.name
             $('name').title=m.name

@@ -46,12 +46,26 @@
 </div>
 </section>
 <div id="warning" hidden></div>
+<details id="loopGroup" open hidden>
+<summary><span data-label="loops"></span> <small id="nl"></small></summary>
+<div class="loopOptions">
+<label><input id="solve" type="checkbox" checked><span data-label="solve"></span></label>
+<label><input id="showLoops" type="checkbox" checked><span data-label="showLoops"></span></label>
+</div>
+<div id="loopList"></div>
+<div id="loopNotice" role="status" hidden></div>
+</details>
 <details open><summary><span data-label="joints"></span> <small id="nj"></small></summary>
 <div id="jointList"></div><button id="reset" data-label="reset"></button></details>
 <details open><summary><span data-label="bodies"></span> <small id="nb"></small></summary>
 <div class="line"><input type="search" id="filter"><button id="all" data-label="all"></button></div>
-<label class="indent"><input id="branch" type="checkbox" checked><span data-label="branch"></span></label>
-<div id="tree"></div></details>
+<div class="treeTools">
+<label><input id="branch" type="checkbox" checked><span data-label="branch"></span></label>
+<button id="expandTree" data-tip="expandTree" aria-labelledby="expandLabel"><span id="expandLabel" data-label="expandTree" hidden></span></button>
+<button id="collapseTree" data-tip="collapseTree" aria-labelledby="collapseLabel"><span id="collapseLabel" data-label="collapseTree" hidden></span></button>
+</div>
+<div class="treeScroll"><ul id="tree"></ul></div>
+<div id="noBodies" class="empty" data-label="noBodies" hidden></div></details>
 <details id="contactList"><summary><span data-label="pairs"></span> <small id="nc"></small></summary><div id="pairs"></div></details>
 </aside>
 </main>

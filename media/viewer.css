@@ -43,8 +43,40 @@ summary{font-weight:600;padding:12px 0 3px}small{float:right;color:var(--dim);fo
 .joint.locked{color:var(--dim)}
 #reset{width:100%;font-size:12px}
 .line{margin:10px 0}.line input{flex:1}
-.indent{font-size:11px;color:var(--dim);margin:6px 0 10px}
-.row{border-radius:4px}.row button{flex:1;text-align:left;background:transparent;font:12px monospace}
+.treeTools{display:flex;align-items:center;gap:3px;margin-bottom:5px}
+.treeTools label{flex:1;font-size:11px;color:var(--dim)}
+.treeTools button,.row .disclosure{display:grid;place-content:center;background:none;color:var(--dim);padding:0;width:23px;height:23px}
+.treeTools button:enabled:hover,.row .disclosure:hover{background:#41546a;color:var(--ink)}
+.treeTools button:disabled{opacity:.4;cursor:default}
+.treeTools button::before,.treeTools button::after,.disclosure::before{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.treeTools button::before{margin-top:-3px}
+.treeTools button::after{margin-top:-2px}
+#collapseTree{transform:rotate(180deg)}
+.treeScroll{overflow-x:auto;scrollbar-width:thin;padding:1px 0 3px}
+#tree,#tree ul{list-style:none;margin:0;padding:0}
+#tree{width:max-content;min-width:100%}
+#tree ul{margin-left:16px}
+#tree li{position:relative}
+#tree ul>li::before,#tree ul>li::after{content:"";position:absolute;left:-6px;pointer-events:none;border-color:#50657b}
+#tree ul>li::before{height:13px;width:7px;border-left:1px solid #50657b;border-bottom:1px solid #50657b;border-radius:0 0 0 3px}
+#tree ul>li:has(~ li:not([hidden]))::after{top:12px;bottom:0;border-left:1px solid #50657b}
+.row{border-radius:4px;gap:0;height:26px;padding-left:20px}
+.row .disclosure{width:20px;height:20px;margin-left:-20px}
+.disclosure[aria-expanded=false]::before{transform:rotate(-45deg);margin-left:-3px}
+.disclosure[aria-expanded=true]::before{margin-top:-3px}
+.row .bodyName{flex:1;text-align:left;background:transparent;font:12px monospace;padding:4px 7px}
+.row.match .bodyName{color:var(--accent)}
+.row:focus-within{box-shadow:inset 0 0 0 1px #5d8197}
+.loopOptions{display:flex;gap:12px;margin:6px 0 9px;font-size:12px}
+#loopList{display:grid;gap:5px}
+.loopCard{display:grid;gap:2px;min-width:0;text-align:left;padding:7px 9px;white-space:normal;overflow-wrap:anywhere}
+.loopCard span{font:11px monospace;color:var(--dim)}
+.loopCard b{font:12px/1.5 monospace}
+.loopCard output{font:11px monospace;color:var(--accent)}
+.loopCard[aria-pressed=true]{border-color:var(--accent);background:#194441}
+.loopCard.gap output,#loopNotice{color:#ffae8a}
+#loopNotice{margin-top:6px;font-size:12px}
+.row .loopEdge{padding:0 5px;color:var(--accent);background:#18413e;font:15px/18px monospace}
 #pairs button{text-align:left;white-space:normal;overflow-wrap:anywhere;font:11px/1.5 monospace;margin-top:6px;width:100%;color:#ffc2b5}
 #warning{color:#e7c68a;padding:0 12px 12px;font-size:12px}
 [hidden]{display:none!important}

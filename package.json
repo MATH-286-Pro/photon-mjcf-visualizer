@@ -2,7 +2,7 @@
   "name": "photon-mjcf-visualizer",
   "displayName": "Photon MJCF Visualizer",
   "publisher": "photon-local",
-  "version": "0.1.4",
+  "version": "0.1.6",
   "private": true,
   "description": "Preview local MuJoCo XML models, move joints and inspect contacts, collision geometry and inertias.",
   "engines": {
@@ -66,7 +66,7 @@
   "scripts": {
     "build": "esbuild viewer.js --bundle --minify --outfile=media/viewer.js --target=chrome115",
     "package": "npm run build && python3 package.py",
-    "test": "node tests/normals.mjs && python3 tests/smoke.py",
+    "test": "node tests/normals.mjs && python3 tests/smoke.py && python3 tests/loops.py",
     "test:ui": "npm run build && node tests/ui.js"
   },
   "devDependencies": {

@@ -76,7 +76,7 @@ function preview(root, panel, uri, language, setLanguage) {
     const messages = view.onDidReceiveMessage(msg => {
         if (msg.type === 'language') setLanguage(msg.language)
         if (msg.type === 'ready' || msg.type === 'reload') launch()
-        if (msg.type === 'pose' && msg.id === seq) { pending = {values:msg.values, linked:msg.linked}; update() }
+        if (msg.type === 'pose' && msg.id === seq) { pending = {values:msg.values, linked:msg.linked, solve:msg.solve, driver:msg.driver, revision:msg.revision}; update() }
     })
     const saves = vscode.workspace.onDidSaveTextDocument(doc => {
         if (!config().get('reloadOnSave') || !files.has(canonical(doc.uri.fsPath))) return

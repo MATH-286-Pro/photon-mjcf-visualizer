@@ -43,7 +43,7 @@ with ZipFile(file=filename, mode="w", compression=ZIP_DEFLATED) as out:
                  '</Types>')
     for name in ("package.json", "package.nls.json", "package.nls.zh-cn.json", "strings.json",
                  "extension.js", "worker.py", "view.html", "media/viewer.js",
-                 "media/viewer.css", "docs/preview.png", "examples/arm.xml", "README.md"):
+                 "media/viewer.css", "docs/preview.png", "examples/arm.xml", "examples/fourbar.xml", "README.md"):
         out.write(filename=name, arcname="extension/" + name)
     out.write(filename="node_modules/three/LICENSE", arcname="extension/THREE-LICENSE.txt")
     if args.python:

@@ -39,16 +39,25 @@ py -m venv .venv
 | Orbit, pan, zoom or fit | Left drag, right drag, wheel or **F** |
 | Restore the default view | **Iso** looks from (+X, +Y, +Z), with +X down-left and +Z up, matching URDF Visualizer. |
 | Toggle visual geometry or colliders | **V** or **C** |
+| Trace a mounting path | Under **Bodies**, expand branches with the arrows or search for a body to see its ancestors. Clearing the search restores the previous tree. |
+| Hide a body or branch | Use its checkbox. **Include child bodies** applies visibility changes to descendants, even when folded. |
 | Inspect inertias and frames | **Display → Inertia boxes** or **Axes** |
 | Inspect contact points and penetration | **Contacts** and the contact list |
 | Move a joint | Drag a movable body or use a slider in degrees or millimetres |
+| Inspect a closed chain | Pick a **↔** badge in **Bodies** or a pair under **Loop closures**. **Anchors** toggles the overlay. |
 | Measure a path | **Measure**, click surface points, **Esc** to clear |
 | Show the side panel in a narrow window | **☰** |
 | Change language | **EN / 中文** in the top right. English is the default. |
 
 The viewer reads saved local files using a Python worker. Open only trusted models. Reload manually after changing a mesh. Keep referenced resources in their expected relative locations.
 
-The viewer runs forward kinematics. It supports hinge and slide controls and polynomial joint coupling. Free and ball joints stay at their initial poses. Dynamics, closed-loop projection, native plugins, height fields, textures and Photon YAML interactions are outside this version. Contact results reflect MuJoCo collision settings at the displayed pose.
+## Closed chains
+
+Open [fourbar.xml](examples/fourbar.xml), choose **Right** and **Ortho**, then drag the green crank or move the **input** slider. At 30° the elbow reads −30° and the output reads 30°. Select **coupler ↔ rocker** to highlight both links and the closing pin. Turn off **Auto-solve** and move one slider to see the anchor gap in millimetres.
+
+**Auto-solve** holds the edited hinge or slide fixed and adjusts other coordinates to close active MJCF `connect` and `weld` constraints. The worker uses MuJoCo's constraint residuals and Jacobians, damped least squares and the previous closed pose. Weld pairs also show orientation error in degrees. A failed step restores the last valid pose when available and reports a warning. A local solver can fail near singularities or limits even when a different assembly is possible.
+
+**Link joints** controls polynomial joint coupling independently. Unlimited ball joints can follow passively. Free joints and limited ball joints remain at their initial poses. The preview uses forward kinematics and constraint projection without dynamic stepping, contact resolution or tendon closure. Contact results reflect MuJoCo collision settings at the displayed pose. Native plugins, height fields, textures and Photon YAML interactions are outside this version.
 
 ## 中文说明
 
@@ -58,7 +67,11 @@ The viewer runs forward kinematics. It supports hinge and slide controls and pol
 
 默认视角与 URDF Visualizer 一致，+X 指向左下，+Y 指向右下，+Z 向上。点击「等轴」可恢复这个视角。按 **C** 切换碰撞体，按 **V** 切换外观，按 **F** 适配视图。窄窗口下点击 ☰ 打开侧栏。碰撞体和惯量盒可以独立开关。滑块使用度和毫米。点击「接触」检查当前姿态的接触点和穿透深度。点选「测距」后可在表面连续取点，按 Esc 清除。
 
-预览按保存的 XML 进行正向运动学计算，支持关节联动。自由根和球关节保持初始姿态。预览不做动力学步进或闭环投影。更换网格后请点 ↻ 刷新。
+在「连杆」中点击箭头展开或折叠分支。搜索会显示匹配连杆及其上级，清空搜索后恢复原来的展开状态。勾选「同时切换子节点」后，显隐操作会应用到所有后代，包括折叠的子节点。折叠本身不影响模型显示。
+
+打开[四连杆示例](examples/fourbar.xml)，选择「右」和「正交」，拖动绿色输入杆或调节 input 滑块。输入 30° 时，elbow 为 −30°，output 为 30°。点击树中的 ↔ 或「闭环连接」里的配对项可高亮两端和连接点。关闭「自动求解」后可单独移动关节，观察连接点间距。
+
+「自动求解」固定当前拖动的关节，用其余可动关节闭合启用的 `connect` 和 `weld` 约束。求解失败时会提示并尽量恢复上次闭合姿态。奇异点、关节限位和装配分支会影响收敛。「关节联动」单独控制多项式映射。无限位球关节可被动跟随，自由关节和限位球关节保持初始姿态。预览不做动力学步进、碰撞响应或肌腱闭环求解。更换网格后请点 ↻ 刷新。
 
 ## Build and test
 
