@@ -1,0 +1,5 @@
+{
+  "preview": "预览 MJCF XML",
+  "pythonPath": "安装了 mujoco 和 numpy 的 Python 可执行文件绝对路径。",
+  "reloadOnSave": "保存主 XML 或所包含的 XML 后自动刷新预览。"
+}

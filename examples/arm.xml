@@ -1,0 +1,52 @@
+<mujoco model="desk_arm">
+  <compiler angle="degree"/>
+  <asset>
+    <material name="shell" rgba=".84 .88 .93 1"/>
+    <material name="joint" rgba=".12 .2 .29 1"/>
+    <material name="accent" rgba=".15 .82 .71 1"/>
+  </asset>
+  <default>
+    <geom material="shell"/>
+    <default class="trim">
+      <geom contype="0" conaffinity="0" mass="0"/>
+    </default>
+  </default>
+  <worldbody>
+    <body name="base">
+      <geom type="cylinder" size=".092 .016" pos="0 0 .016" material="joint"/>
+      <geom class="trim" type="cylinder" size=".092 .016" pos="0 0 .016" material="joint"/>
+      <geom class="trim" type="cylinder" size=".085 .004" pos="0 0 .036" material="accent"/>
+      <geom class="trim" type="cylinder" size=".077 .018" pos="0 0 .058"/>
+      <body name="shoulder" pos="0 0 .076">
+        <joint name="yaw" axis="0 0 1" range="-150 150"/>
+        <geom type="capsule" fromto="0 0 0 0 0 .07" size=".044"/>
+        <geom class="trim" type="cylinder" size=".062 .012" pos="0 0 .012" material="joint"/>
+        <geom class="trim" type="box" size=".04 .04 .031" pos="0 0 .05"/>
+        <body name="upper_arm" pos="0 0 .08" euler="0 -24 0">
+          <joint name="pitch" axis="0 1 0" range="-45 90"/>
+          <geom type="capsule" fromto="0 0 0 0 0 .215" size=".032"/>
+          <geom class="trim" type="cylinder" fromto="0 -.056 0 0 .056 0" size=".047" material="joint"/>
+          <geom class="trim" type="cylinder" fromto="0 -.059 0 0 -.056 0" size=".029" material="accent"/>
+          <geom class="trim" type="cylinder" fromto="0 0 .041 0 0 .19" size=".033"/>
+          <body name="forearm" pos="0 0 .215" euler="0 121 0">
+            <joint name="elbow" axis="0 1 0" range="-105 42"/>
+            <geom type="capsule" fromto="0 0 0 0 0 .195" size=".027"/>
+            <geom class="trim" type="cylinder" fromto="0 -.046 0 0 .046 0" size=".04" material="joint"/>
+            <geom class="trim" type="cylinder" fromto="0 -.049 0 0 -.046 0" size=".024" material="accent"/>
+            <geom class="trim" type="cylinder" fromto="0 0 .03 0 0 .18" size=".028"/>
+            <body name="tool" pos="0 0 .195" euler="0 83 0">
+              <joint name="wrist" axis="0 1 0" range="-80 70"/>
+              <geom type="capsule" size=".023" fromto="0 0 0 0 0 .066"/>
+              <geom class="trim" type="cylinder" fromto="0 -.035 0 0 .035 0" size=".033" material="joint"/>
+              <geom class="trim" type="cylinder" fromto="0 -.037 0 0 -.035 0" size=".018" material="accent"/>
+              <geom class="trim" type="cylinder" size=".022 .02" pos="0 0 .047"/>
+              <geom class="trim" type="box" size=".043 .023 .012" pos="0 0 .071" material="joint"/>
+              <geom class="trim" type="box" size=".007 .015 .026" pos="-.032 0 .108" material="accent"/>
+              <geom class="trim" type="box" size=".007 .015 .026" pos=".032 0 .108" material="accent"/>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+</mujoco>

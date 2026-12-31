@@ -1,0 +1,179 @@
+// Exercise the extension's message bridge and actual Python worker in Chromium.
+const fs = require('node:fs')
+const path = require('node:path')
+const assert = require('node:assert/strict')
+const {chromium} = require('playwright-core')
+const Module=require('node:module')
+const root=path.resolve(__dirname,'..')
+let run, send, save, dispose, page, html, model, lastPose, loads=0
+const vscode = {
+    Uri:{file:fsPath=>({fsPath,scheme:'file'})},ViewColumn:{Beside:2},
+    workspace:{isTrusted:true,textDocuments:[],getConfiguration:()=>({get:k=>k==='reloadOnSave'||process.env.MJCF_PYTHON}),
+        onDidSaveTextDocument:fn=>{save=fn;return {dispose(){}}}},
+    commands:{registerCommand:(k,fn)=>{run=fn}},
+    window:{createWebviewPanel:()=>({
+        webview:{cspSource:"'self'",asWebviewUri:()=>'/media',set html(v){html=v},
+            postMessage:m=>{
+                if(m.type==='model'){model=m; loads++}
+                if(m.type==='pose')lastPose=m
+                return page.evaluate(x=>window.dispatchEvent(new MessageEvent('message',{data:x})),m)
+            },
+            onDidReceiveMessage:fn=>{send=fn;return {dispose(){}}}},
+        onDidDispose:fn=>{const previous=dispose;dispose=()=>{previous?.();fn()}}
+    })}
+}
+const original=Module._load
+Module._load=function(x,...args){return x==='vscode'?vscode:original.call(this,x,...args)}
+const prefs = new Map()
+require('../extension').activate({extensionPath:root,subscriptions:[],globalState:{
+    get:key=>prefs.get(key),update:async(key,value)=>prefs.set(key,value)
+}})
+Module._load=original
+
+async function wait(test){
+    for(let i=0;i<350;i++){
+        if(test())return
+        await page.waitForTimeout(50)
+    }
+    throw Error('Timed out: '+await page.locator('#notice').innerText())
+}
+async function main(){
+    const browser=await chromium.launch({executablePath:process.env.CHROME || '/usr/bin/google-chrome',
+        args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']})
+    try{
+        page=await browser.newPage({viewport:{width:980,height:680}})
+        page.on('console',m=>{if(m.type()==='error')console.error(m.text())})
+        page.on('pageerror',e=>console.error(e))
+        await page.route('**/*',route=>{
+            const p=new URL(route.request().url()).pathname
+            if (p==='/')return route.fulfill({contentType:'text/html',body:html})
+            if(['/media/viewer.css','/media/viewer.js'].includes(p))return route.fulfill({path:root+p})
+            return route.abort()
+        })
+        await page.exposeFunction('submitPreview',m=>send(m))
+        await page.addInitScript(()=>{window.acquireVsCodeApi=()=>({postMessage:m=>window.submitPreview(m),getState:()=>null,setState:()=>{}})})
+        const base=process.env.MJCF_DATA || root
+        async function open(file){
+            if(dispose){dispose();dispose=undefined}
+            model=lastPose=null
+            const uri=vscode.Uri.file(path.resolve(base,file))
+            await run(uri)
+            await page.goto('http://preview.test/')
+            await wait(()=>model)
+            await page.waitForSelector('#notice',{state:'hidden',timeout:7000})
+            await page.waitForTimeout(300)
+            console.log(file,await page.locator('#stats').innerText(),await page.locator('#depth').innerText())
+            return uri
+        }
+        await open(path.join(root,'examples/arm.xml'))
+        assert.equal(model.joints.length,4)
+        if(process.env.SNAP)await page.screenshot({path:path.join(process.env.SNAP,'preview.png')})
+        await page.locator('input[type=range]:enabled').first().evaluate(e=>{e.value=30;e.dispatchEvent(new Event('input'))})
+        await wait(()=>lastPose)
+        assert(Math.abs(lastPose.q[0]-Math.PI/6)<.0001)
+        if(!process.env.MJCF_DATA) return console.log('PASS desk arm')
+        const uri=await open('robot_description/specialist_robot/frames.xml')
+        assert(model.count>0)
+        const snap=async name=>{if(process.env.SNAP)await page.screenshot({path:path.join(process.env.SNAP,name+'.png')})}
+        assert.equal(await page.locator('html').getAttribute('lang'),'en')
+        assert.equal(await page.locator('#visual').innerText(),'Visuals')
+        assert.equal(await page.locator('header #collision').count(),0)
+        assert.equal(await page.locator('aside .options #collision').count(),1)
+        const c = await page.locator('#collision').boundingBox()
+        const b = await page.locator('#inertia').boundingBox()
+        assert(Math.abs(c.y-b.y)<2)
+        await snap('specialist')
+        await page.keyboard.press('c')
+        assert(await page.isChecked('#collision'))
+        await page.click('#inertia')
+        assert(await page.isChecked('#collision'))
+        await page.keyboard.press('c')
+        assert(!await page.isChecked('#collision'))
+        await page.click('#inertia')
+        await page.click('#flat')
+        assert(await page.isChecked('#flat'))
+        await page.click('#flat')
+        for(const k of ['collision','visual','contacts'])await page.click('#'+k)
+        await page.waitForTimeout(300)
+        await snap('collision')
+        await page.locator('input[type=range]:enabled').first().evaluate(e=>{e.value=30;e.dispatchEvent(new Event('input'))})
+        await wait(()=>lastPose)
+        assert(Math.abs(lastPose.q[0]-Math.PI/6)<.0001)
+        assert.equal(lastPose.q[0],lastPose.q[1])
+        const countBefore=loads
+        await page.click('#zh')
+        await wait(()=>prefs.get('previewLanguage')==='zh')
+        assert.equal(await page.locator('html').getAttribute('lang'),'zh-CN')
+        assert.equal(await page.locator('#collision + span').innerText(),'碰撞体')
+        assert.equal(await page.locator('#inertia + span').innerText(),'惯量盒')
+        assert((await page.locator('#stats').innerText()).includes('连杆'))
+        assert((await page.locator('#depth').innerText()).includes('最大穿透'))
+        assert((await page.locator('#filter').getAttribute('placeholder')).includes('连杆'))
+        assert(await page.isChecked('#collision'))
+        assert.equal(await page.locator('input[type=range]:enabled').first().inputValue(),'30')
+        assert.equal(loads,countBefore)
+        await page.waitForTimeout(200)
+        await snap('zh')
+        await page.click('#link')
+        assert.equal(await page.locator('input[type=range]:enabled').count(),2)
+        await page.click('#reset')
+        await wait(()=>lastPose.q[0]===0)
+        await page.click('#axes')
+        await page.click('#ortho')
+        await page.click('#top')
+        await page.click('#tree input >> nth=0')
+        await page.click('#all')
+        const prev=loads
+        save({uri})
+        await wait(()=>loads===prev+1)
+        await page.waitForSelector('#notice',{state:'hidden'})
+        await open('robot_description/specialist_handheld/model.xml')
+        assert.equal(await page.locator('html').getAttribute('lang'),'zh-CN')
+        await page.click('#en')
+        await wait(()=>prefs.get('previewLanguage')==='en')
+        assert.equal(await page.locator('#inertia + span').innerText(),'Inertia boxes')
+        assert.equal(await page.locator('#depth').innerText(),'No contacts')
+        await snap('handheld')
+        await page.setViewportSize({width:620,height:610})
+        await open('environment/assets/AirPodsPro2/case.xml')
+        assert.equal(await page.locator('html').getAttribute('lang'),'en')
+        await page.click('#menu')
+        await snap('narrow')
+        await page.locator('input[type=range]:enabled').first().evaluate(e=>{e.value=90;e.dispatchEvent(new Event('input'))})
+        await wait(()=>lastPose)
+        assert(Math.abs(lastPose.q[model.joints[0].id]-Math.PI/2)<.0001)
+        await page.click('#menu')
+        await page.waitForTimeout(250)
+        await snap('case')
+        await open('robot_description/g1_29dof_with_hand/model.xml')
+        await snap('g1')
+        await open('environment/assets/XboxWirelessController1914/model.xml')
+        await snap('xbox')
+        // Only this extra preview gets a test camera and depth probe.
+        const source=['viewer.js','tests/tag-probe.js'].map(p=>fs.readFileSync(path.join(root,p),'utf8')).join('\n')
+        const js=require('esbuild').buildSync({stdin:{contents:source,resolveDir:root},bundle:true,write:false})
+        await page.route('**/media/viewer.js',route=>route.fulfill({
+            contentType:'application/javascript',body:js.outputFiles[0].text
+        }))
+        await page.setViewportSize({width:808,height:1509})
+        await open('robot_description/specialist_handheld/model.xml')
+        await page.click('#menu')
+        const views={top:[.034,.006,.274],angled:[.12,-.16,.318],far:[.19,.24,.66],ortho:[.034,.006,.274]}
+        for (const [name, offset] of Object.entries(views)){
+            if (name==='ortho')await page.click('#ortho')
+            const tags=await page.evaluate(p=>window.sampleTags(p),offset)
+            await snap("tags-"+name)
+            assert.equal(tags.length,3)
+            for(const tag of tags){
+                assert.equal(tag.samples,2025)
+                assert.equal(tag.misses,0,name+' '+tag.name)
+            }
+            console.log(name,'PASS',tags.length*2025,'AprilTag samples')
+            if(name==='top' && process.env.SNAP)await page.screenshot({
+                path:path.join(process.env.SNAP,'tags-detail.png'),clip:{x:30,y:420,width:736,height:680}
+            })
+        }
+        console.log('PASS')
+    }finally{dispose?.(); await browser.close()}
+}
+main().catch(e=>{console.error(e);process.exitCode=1})

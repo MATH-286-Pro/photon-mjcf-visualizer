@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="__LANG__">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src __CSP__; script-src 'nonce-__NONCE__';">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="__MEDIA__/viewer.css">
+<title>Photon MJCF</title>
+</head>
+<body>
+<header>
+<button id="menu" data-tip="panel">☰</button>
+<strong id="name">MJCF</strong>
+<button id="visual" class="on" data-label="visual" data-tip="visualHint"></button>
+<button id="contacts" data-label="contacts" data-tip="contactHint"></button>
+<span></span>
+<button id="measure" data-label="measure" data-tip="measureHint"></button>
+<button id="fit" data-label="fit" data-tip="fitHint"></button>
+<button id="reload" data-tip="reload">↻</button>
+<div class="languages">
+<button id="en" lang="en" title="English">EN</button>
+<button id="zh" lang="zh-CN" title="简体中文">中文</button>
+</div>
+</header>
+<main>
+<section id="stage">
+<canvas id="model"></canvas>
+<canvas id="overlay"></canvas>
+<nav><button id="iso" data-label="iso"></button><button id="front" data-label="front"></button><button id="side" data-label="side"></button><button id="top" data-label="top"></button><button id="ortho" data-label="ortho"></button></nav>
+<div id="selection" hidden></div>
+<div id="notice" data-label="reading"></div>
+<div id="ruler" hidden></div>
+</section>
+<aside>
+<section class="display">
+<h2 data-label="display"></h2>
+<div class="options">
+<label data-tip="collisionHint"><input id="collision" type="checkbox"><span data-label="collision"></span></label>
+<label><input id="inertia" type="checkbox"><span data-label="inertia"></span></label>
+<label><input id="grid" type="checkbox" checked><span data-label="grid"></span></label>
+<label><input id="axes" type="checkbox"><span data-label="axes"></span></label>
+<label><input id="wire" type="checkbox"><span data-label="wire"></span></label>
+<label><input id="labels" type="checkbox"><span data-label="labels"></span></label>
+<label data-tip="flatHint"><input id="flat" type="checkbox"><span data-label="flat"></span></label>
+<label><input id="link" type="checkbox" checked><span data-label="link"></span></label>
+</div>
+</section>
+<div id="warning" hidden></div>
+<details open><summary><span data-label="joints"></span> <small id="nj"></small></summary>
+<div id="jointList"></div><button id="reset" data-label="reset"></button></details>
+<details open><summary><span data-label="bodies"></span> <small id="nb"></small></summary>
+<div class="line"><input type="search" id="filter"><button id="all" data-label="all"></button></div>
+<label class="indent"><input id="branch" type="checkbox" checked><span data-label="branch"></span></label>
+<div id="tree"></div></details>
+<details id="contactList"><summary><span data-label="pairs"></span> <small id="nc"></small></summary><div id="pairs"></div></details>
+</aside>
+</main>
+<footer><span id="stats"></span><span id="depth"></span></footer>
+<script nonce="__NONCE__" src="__MEDIA__/viewer.js"></script>
+</body></html>

@@ -1,0 +1,8 @@
+node_modules/
+media/viewer.js
+*.vsix
+runtime.json
+
+__pycache__/
+.venv/
+*.vsix.sha256

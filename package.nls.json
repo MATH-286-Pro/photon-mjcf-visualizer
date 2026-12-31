@@ -1,0 +1,5 @@
+{
+  "preview": "Preview MJCF XML",
+  "pythonPath": "Absolute path to a Python interpreter with mujoco and numpy installed.",
+  "reloadOnSave": "Reload the preview when saving the main XML or an included XML file."
+}

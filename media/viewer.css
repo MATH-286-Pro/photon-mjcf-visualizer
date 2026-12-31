@@ -1,0 +1,52 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;--line:#31404e;--dim:#9eadbf;--ink:#e4edf6;--accent:#61e4c5;--panel:#18222e}
+body{margin:0;padding:0;height:100vh;display:flex;flex-direction:column;background:#101922;color:var(--ink);font:13px/1.45 var(--vscode-font-family,system-ui,sans-serif)}
+header,footer,nav,.line,label,.row,.joint>div{display:flex;align-items:center;gap:5px}
+header,footer{padding:7px 10px;background:var(--panel);border-bottom:1px solid var(--line)}
+header{flex-wrap:wrap}header>span{flex:1}strong{padding:0 8px;max-width:24vw;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+footer{justify-content:space-between;border-top:1px solid var(--line);font-size:11px;color:var(--dim);gap:10px;flex-wrap:wrap}
+button,input{font:inherit;color:inherit;min-width:0}
+button{cursor:pointer;border:1px solid transparent;border-radius:5px;padding:4px 8px;background:#263546;white-space:nowrap}
+button:hover,.row:hover{background:#384c60}button.on,.row.chosen{background:#16453f;color:var(--accent);border-color:#297c70}
+button:focus-visible,input:focus-visible{outline:1px solid var(--accent)}
+#collision{accent-color:#ffb36b}
+#collision:checked+span{color:#ffd192}
+.languages{display:flex;border:1px solid #415469;border-radius:6px;overflow:hidden}
+.languages button{padding:4px 7px;font-size:12px;color:var(--dim);background:transparent;border-radius:0;border:0}
+.languages button:hover{background:#384c60}
+.languages button.on{background:#225850;color:#a5ffe7}
+.display h2{font-size:13px;margin:12px 12px 0}
+.empty{font-size:12px;color:var(--dim);padding-top:6px}
+#contacts.on,#depth{color:#ff978b}
+#menu,#reload{font-size:17px;line-height:18px;background:none}
+main{flex:1;display:flex;min-height:0;position:relative}
+#stage{position:relative;flex:1;min-width:0;overflow:hidden;background:radial-gradient(ellipse at 50% 44%,#30404e,#141e29 85%)}
+canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
+#overlay{pointer-events:none}
+nav,#selection,#notice,#ruler{position:absolute;left:12px;top:12px;background:#101b27ed;border:1px solid var(--line);border-radius:7px;padding:3px}
+nav{gap:0}nav button{font-size:12px;background:none;padding:4px 8px}
+#selection,#ruler{padding:6px 10px;white-space:pre-line;pointer-events:none;max-width:90%;overflow-wrap:anywhere}
+#selection{top:auto;bottom:12px;color:var(--accent);font:12px/1.6 monospace}
+#ruler{top:56px;color:#ffda8e}
+#notice{top:50%;left:50%;transform:translate(-50%,-50%);width:max-content;max-width:90%;max-height:70%;white-space:pre-wrap;overflow:auto;overflow-wrap:anywhere;padding:14px;z-index:1}
+aside{width:clamp(236px,29vw,295px);background:var(--panel);border-left:1px solid var(--line);overflow:auto;scrollbar-width:thin}
+.options{display:grid;grid-template-columns:1fr 1fr;gap:10px 6px;padding:10px 12px 14px}
+input{accent-color:var(--accent);margin:0}label,summary{cursor:pointer}
+details{border-top:1px solid var(--line);padding:0 12px 12px}
+summary{font-weight:600;padding:12px 0 3px}small{float:right;color:var(--dim);font-weight:400}
+.joint{padding:9px 0}
+.joint>div{justify-content:space-between}
+.joint span,.row button{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.joint input[type=number],input[type=search]{background:#101822;padding:4px;border-radius:4px;border:1px solid var(--line)}
+.joint input[type=number]{width:66px;text-align:right;font:12px monospace}
+.joint input[type=range]{width:100%;margin-top:6px}
+.joint.locked{color:var(--dim)}
+#reset{width:100%;font-size:12px}
+.line{margin:10px 0}.line input{flex:1}
+.indent{font-size:11px;color:var(--dim);margin:6px 0 10px}
+.row{border-radius:4px}.row button{flex:1;text-align:left;background:transparent;font:12px monospace}
+#pairs button{text-align:left;white-space:normal;overflow-wrap:anywhere;font:11px/1.5 monospace;margin-top:6px;width:100%;color:#ffc2b5}
+#warning{color:#e7c68a;padding:0 12px 12px;font-size:12px}
+[hidden]{display:none!important}
+@media(max-width:700px){aside{position:absolute;z-index:2;right:0;height:100%;box-shadow:-6px 0 24px #06121d55;width:min(245px,100%)}strong{display:none}header{gap:3px;padding:6px}header button{padding:4px 6px}}
+@media(max-width:480px){header{font-size:12px;gap:1px}header button,.languages button{padding:4px}nav button{padding:4px 5px}}
