@@ -37,6 +37,7 @@ py -m venv .venv
 | Action | Control |
 | --- | --- |
 | Orbit, pan, zoom or fit | Left drag, right drag, wheel or **F** |
+| Restore the default view | **Iso** looks from (+X, +Y, +Z), with +X down-left and +Z up, matching URDF Visualizer. |
 | Toggle visual geometry or colliders | **V** or **C** |
 | Inspect inertias and frames | **Display → Inertia boxes** or **Axes** |
 | Inspect contact points and penetration | **Contacts** and the contact list |
@@ -55,7 +56,7 @@ The viewer runs forward kinematics. It supports hinge and slide controls and pol
 2. 需要一个已安装 `mujoco` 和 `numpy` 的 Python 环境。创建环境的命令见上方。可以在用户设置中搜索 `photonMJCF.pythonPath`，填写 Python 可执行文件的绝对路径。无需安装 Photon 或 Node.js。
 3. 打开可信的本地 MJCF XML，点击编辑器右上角的眼睛图标。可用 [四关节机械臂示例](examples/arm.xml) 验证安装。右上角 **EN / 中文** 可以切换语言，重新打开后会保留选择。
 
-按 **C** 切换碰撞体，按 **V** 切换外观，按 **F** 适配视图。窄窗口下点击 ☰ 打开侧栏。碰撞体和惯量盒可以独立开关。滑块使用度和毫米。点击「接触」检查当前姿态的接触点和穿透深度。点选「测距」后可在表面连续取点，按 Esc 清除。
+默认视角与 URDF Visualizer 一致，+X 指向左下，+Y 指向右下，+Z 向上。点击「等轴」可恢复这个视角。按 **C** 切换碰撞体，按 **V** 切换外观，按 **F** 适配视图。窄窗口下点击 ☰ 打开侧栏。碰撞体和惯量盒可以独立开关。滑块使用度和毫米。点击「接触」检查当前姿态的接触点和穿透深度。点选「测距」后可在表面连续取点，按 Esc 清除。
 
 预览按保存的 XML 进行正向运动学计算，支持关节联动。自由根和球关节保持初始姿态。预览不做动力学步进或闭环投影。更换网格后请点 ↻ 刷新。
 

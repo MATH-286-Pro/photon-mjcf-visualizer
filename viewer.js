@@ -136,7 +136,8 @@ makeControls()
 new ResizeObserver(resize).observe(stage)
 function orient(which){
     mode=which
-    const d={iso:vec(1.05,-1.65,.85),front:vec(1,0,0),side:vec(0,-1,0),top:vec(0,-.00001,1)}[which]
+    // Match the Z-up default in URDF Visualizer: +X down-left, +Y down-right.
+    const d={iso:vec(1,1,1),front:vec(1,0,0),side:vec(0,-1,0),top:vec(0,-.00001,1)}[which]
     const aspect=Math.min(width/height,1)
     const distance=size*.49/(aspect*Math.sin(Math.PI/10))
     camera.position.copy(center).addScaledVector(d.normalize(),distance)

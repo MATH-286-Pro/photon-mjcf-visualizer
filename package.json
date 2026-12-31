@@ -2,7 +2,7 @@
   "name": "photon-mjcf-visualizer",
   "displayName": "Photon MJCF Visualizer",
   "publisher": "photon-local",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "private": true,
   "description": "Preview local MuJoCo XML models, move joints and inspect contacts, collision geometry and inertias.",
   "engines": {

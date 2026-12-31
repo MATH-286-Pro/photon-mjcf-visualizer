@@ -32,7 +32,7 @@ Module._load=original
 
 async function wait(test){
     for(let i=0;i<350;i++){
-        if(test())return
+        if(await test())return
         await page.waitForTimeout(50)
     }
     throw Error('Timed out: '+await page.locator('#notice').innerText())
@@ -52,6 +52,23 @@ async function main(){
         })
         await page.exposeFunction('submitPreview',m=>send(m))
         await page.addInitScript(()=>{window.acquireVsCodeApi=()=>({postMessage:m=>window.submitPreview(m),getState:()=>null,setState:()=>{}})})
+        // Check the projected axis labels from the packaged renderer, including camera roll.
+        await page.addInitScript(()=>{
+            window.axisLabels={}
+            const fill=CanvasRenderingContext2D.prototype.fillText
+            CanvasRenderingContext2D.prototype.fillText=function(label,x,y,...args){
+                if(this.canvas.id==='overlay' && /^[XYZ]$/.test(label))window.axisLabels[label]=[x,y]
+                return fill.call(this,label,x,y,...args)
+            }
+        })
+        async function checkIso(){
+            await wait(()=>page.evaluate(()=>{
+                const {X,Y,Z}=window.axisLabels
+                return X && Y && Z && X[0]<Z[0] && Z[0]<Y[0] && Z[1]<X[1] &&
+                    Math.abs(X[1]-Y[1])<.01 && Math.abs(X[0]+Y[0]-2*Z[0])<.01 &&
+                    Math.abs((Y[0]-X[0])/(Y[1]-Z[1])-2/Math.sqrt(3))<.001
+            }))
+        }
         const base=process.env.MJCF_DATA || root
         async function open(file){
             if(dispose){dispose();dispose=undefined}
@@ -67,13 +84,18 @@ async function main(){
         }
         await open(path.join(root,'examples/arm.xml'))
         assert.equal(model.joints.length,4)
+        await checkIso()
+        await page.click('#front')
+        await wait(()=>page.evaluate(()=>Math.abs(window.axisLabels.Y[1]-window.axisLabels.Z[1]-36)<.01))
+        await page.click('#iso')
+        await checkIso()
         if(process.env.SNAP)await page.screenshot({path:path.join(process.env.SNAP,'preview.png')})
         await page.locator('input[type=range]:enabled').first().evaluate(e=>{e.value=30;e.dispatchEvent(new Event('input'))})
         await wait(()=>lastPose)
         assert(Math.abs(lastPose.q[0]-Math.PI/6)<.0001)
         if(!process.env.MJCF_DATA) return console.log('PASS desk arm')
-        const uri=await open('robot_description/specialist_robot/frames.xml')
-        assert(model.count>0)
+        const uri=await open('robot_description/specialist_robot/specialist_robot.xml')
+        assert.equal(model.count,0)
         const snap=async name=>{if(process.env.SNAP)await page.screenshot({path:path.join(process.env.SNAP,name+'.png')})}
         assert.equal(await page.locator('html').getAttribute('lang'),'en')
         assert.equal(await page.locator('#visual').innerText(),'Visuals')
@@ -107,7 +129,7 @@ async function main(){
         assert.equal(await page.locator('#collision + span').innerText(),'碰撞体')
         assert.equal(await page.locator('#inertia + span').innerText(),'惯量盒')
         assert((await page.locator('#stats').innerText()).includes('连杆'))
-        assert((await page.locator('#depth').innerText()).includes('最大穿透'))
+        assert.equal(await page.locator('#depth').innerText(),'无接触')
         assert((await page.locator('#filter').getAttribute('placeholder')).includes('连杆'))
         assert(await page.isChecked('#collision'))
         assert.equal(await page.locator('input[type=range]:enabled').first().inputValue(),'30')
@@ -127,15 +149,18 @@ async function main(){
         save({uri})
         await wait(()=>loads===prev+1)
         await page.waitForSelector('#notice',{state:'hidden'})
-        await open('robot_description/specialist_handheld/model.xml')
+        await open('robot_description/specialist_handheld/specialist_handheld.xml')
         assert.equal(await page.locator('html').getAttribute('lang'),'zh-CN')
         await page.click('#en')
         await wait(()=>prefs.get('previewLanguage')==='en')
         assert.equal(await page.locator('#inertia + span').innerText(),'Inertia boxes')
         assert.equal(await page.locator('#depth').innerText(),'No contacts')
         await snap('handheld')
+        await open('robot_description/umi_gripper/umi_gripper.xml')
+        await checkIso()
+        await snap('umi')
         await page.setViewportSize({width:620,height:610})
-        await open('environment/assets/AirPodsPro2/case.xml')
+        await open('environment/assets/AirPodsPro2/AirPodsPro2Case.xml')
         assert.equal(await page.locator('html').getAttribute('lang'),'en')
         await page.click('#menu')
         await snap('narrow')
@@ -145,9 +170,9 @@ async function main(){
         await page.click('#menu')
         await page.waitForTimeout(250)
         await snap('case')
-        await open('robot_description/g1_29dof_with_hand/model.xml')
+        await open('robot_description/g1_29dof_with_hand/g1_29dof_with_hand.xml')
         await snap('g1')
-        await open('environment/assets/XboxWirelessController1914/model.xml')
+        await open('environment/assets/XboxWirelessController1914/XboxWirelessController1914.xml')
         await snap('xbox')
         // Only this extra preview gets a test camera and depth probe.
         const source=['viewer.js','tests/tag-probe.js'].map(p=>fs.readFileSync(path.join(root,p),'utf8')).join('\n')
@@ -156,7 +181,7 @@ async function main(){
             contentType:'application/javascript',body:js.outputFiles[0].text
         }))
         await page.setViewportSize({width:808,height:1509})
-        await open('robot_description/specialist_handheld/model.xml')
+        await open('robot_description/specialist_handheld/specialist_handheld.xml')
         await page.click('#menu')
         const views={top:[.034,.006,.274],angled:[.12,-.16,.318],far:[.19,.24,.66],ortho:[.034,.006,.274]}
         for (const [name, offset] of Object.entries(views)){
